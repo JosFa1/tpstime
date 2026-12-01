@@ -1,6 +1,6 @@
 begin;
 
--- Only the Edge Function's verified full-board viewer can see other hidden names.
+-- The Edge Function controls full-board access using the verified session.
 create or replace function api.unwrap_game(
   p_user uuid, p_first_name text, p_full_board boolean, p_action text,
   p_round uuid default null, p_hidden boolean default null, p_count integer default null,

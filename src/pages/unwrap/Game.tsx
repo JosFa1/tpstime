@@ -243,7 +243,7 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
         <p className="unwrap-muted">{active.fullBoard ? 'Full board' : 'Top 10'} · Fewest guesses, then fastest time. Same score and time share a place.</p>
         {active.canShowName ? <label className="unwrap-privacy">
           <input type="checkbox" checked={active.hidden} disabled={pending} onChange={event => void mutate('privacy', { hidden: event.target.checked })} />
-          <span>Hide my name<small>Other players see Anonymous. The Unwrap admin can still see your first name.</small></span>
+          <span>Hide my name on the student leaderboard</span>
         </label> : <p className="unwrap-muted">You’ll appear as Anonymous.</p>}
         {active.board.length ? <ol className="unwrap-board">
           {active.board.map(({ name, guesses, rank, tied, elapsedSeconds }, i) =>
