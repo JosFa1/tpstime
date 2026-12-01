@@ -19,11 +19,11 @@ it('starts the visible timer on play and shows equal scores with the same place'
     ],
   };
   const request = jest.fn(async (action: string) =>
-    (action === 'clue' ? { blob: async () => new Blob(['pixels']) } :
-      { json: async () => action === 'start' ? { ...state, play: {
+    action === 'clue' ? new Response('pixels') :
+      new Response(JSON.stringify(action === 'start' ? { ...state, play: {
         guesses: 0, solved: false, fullyRevealed: false,
         startedAt: state.timerTime, elapsedSeconds: null,
-      } } : state }) as Response);
+      } } : state)));
   try {
     const { unmount } = render(<Game request={request} />);
     const board = await screen.findByRole('region', { name: 'Today’s leaderboard' });
