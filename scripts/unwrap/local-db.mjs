@@ -2,8 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 const migration = new URL('../../supabase/migrations/20261201013312_unwrap_game.sql', import.meta.url);
+export const timerMigration = new URL('../../supabase/migrations/20261201140109_unwrap_elapsed_time.sql', import.meta.url);
 
-export async function createDatabase(directory) {
+export async function createDatabase(directory, { timers = true } = {}) {
   const db = new PGlite(directory);
   try {
     await db.exec(`
@@ -25,6 +26,15 @@ export async function createDatabase(directory) {
     `);
     const [{ installed }] = (await db.query("select to_regclass('unwrap_private.puzzles') is not null as installed")).rows;
     if (!installed) await db.exec(await readFile(migration, 'utf8'));
+    if (timers) {
+      const [{ installed }] = (await db.query(`
+        select exists (
+          select 1 from information_schema.columns
+          where table_schema='unwrap_private' and table_name='plays' and column_name='started_at'
+        ) as installed
+      `)).rows;
+      if (!installed) await db.exec(await readFile(timerMigration, 'utf8'));
+    }
     return db;
   } catch (error) {
     await db.close();

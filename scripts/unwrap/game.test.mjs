@@ -91,7 +91,11 @@ test('the game protects release windows, progress, ranking, retries, and per-vie
   assert.equal((await send('alice', 'clue')).status, 409);
   assert.equal((await state('alice', 'privacy', { round, hidden: true })).hidden, true);
   await Promise.all([state('alice', 'start', start), state('alice', 'start', start), state('bob', 'start', start)]);
-  assert.deepEqual((await state('alice')).play, { guesses: 0, solved: false, fullyRevealed: false });
+  const started = (await state('alice')).play;
+  assert.deepEqual(started, { guesses: 0, solved: false, fullyRevealed: false,
+    startedAt: started.startedAt, elapsedSeconds: null });
+  assert.ok(Date.parse(started.startedAt) > 0);
+  assert.equal((await state('alice', 'start', start)).play.startedAt, started.startedAt);
 
   const res = await send('alice', 'clue');
   assert.equal(res.headers.get('Content-Type'), 'image/png');
@@ -112,28 +116,57 @@ test('the game protects release windows, progress, ranking, retries, and per-vie
   await waitOutRate(alice);
   await state('bob', 'guess', guess(0, 'red ribon'));
   await waitOutRate(bob);
+  // Set clearly different elapsed times while submitting the slower solve first.
+  await db.query("update unwrap_private.plays set started_at = clock_timestamp() - interval '39 seconds' where user_id = $1", [alice.id]);
+  await db.query("update unwrap_private.plays set started_at = clock_timestamp() - interval '18 seconds' where user_id = $1", [bob.id]);
   assert.equal((await state('alice', 'guess', guess(1, '  RED\u00a0 Ribbon '))).result, 'correct');
   assert.equal((await state('bob', 'guess', guess(1, 'RedRibbon'))).result, 'correct');
-  const own = [{ name: 'Avery (Hidden)', guesses: 2 }, { name: 'Sam', guesses: 2 }];
-  assert.deepEqual((await state('alice')).board, own);
-  assert.deepEqual((await state('bob')).board, [{ name: 'Anonymous', guesses: 2 }, own[1]]);
+  const sorted = (await state('alice')).board;
+  assert.deepEqual(sorted.map(({ name, guesses, rank, tied }) => [name, guesses, rank, tied]),
+    [['Sam', 2, 1, false], ['Avery (Hidden)', 2, 2, false]]);
+  assert.ok(sorted[0].elapsedSeconds < sorted[1].elapsedSeconds);
+  assert.equal((await state('alice')).play.elapsedSeconds, sorted[1].elapsedSeconds);
+  assert.equal((await state('bob')).board[1].name, 'Anonymous');
   assert.equal((await state('alice', 'start', start)).play.solved, true);
   assert.equal((await send('alice', 'guess', guess(2, 'RedRibbon'))).status, 409);
-  assert.deepEqual((await state('alice', 'privacy', { round, hidden: false })).board, [{ name: 'Avery', guesses: 2 }, own[1]]);
+  assert.equal((await state('alice', 'privacy', { round, hidden: false })).board[1].name, 'Avery');
+
+  await db.query("update unwrap_private.plays set elapsed_seconds = 20 where puzzle_id = $1", [round]);
+  const tied = (await state('alice')).board;
+  assert.deepEqual(tied.map(({ guesses, elapsedSeconds, rank, tied }) => [guesses, elapsedSeconds, rank, tied]),
+    [[2, 20, 1, true], [2, 20, 1, true]]);
 
   await db.exec('reset role');
   for (let i = 1; i <= 10; i += 1) {
     const id = randomUUID();
     await db.query('insert into auth.users values ($1)', [id]);
-    await db.query(`insert into unwrap_private.plays (puzzle_id, user_id, first_name, guesses, solve_order)
-      values ($1, $2, 'Fixture', $3, nextval('unwrap_private.solve_order'))`, [round, id, i + 4]);
+    await db.query(`insert into unwrap_private.plays (puzzle_id, user_id, first_name, guesses, elapsed_seconds, solve_order)
+      values ($1, $2, 'Fixture', $3, 1, nextval('unwrap_private.solve_order'))`, [round, id, i + 4]);
   }
   await db.exec('set role service_role');
   assert.equal((await state('alice')).board.length, 10);
   const full = await state('bob');
   assert.equal(full.board.length, 12);
-  assert.ok(full.board.every(row => Object.keys(row).sort().join() === 'guesses,name'));
+  assert.equal(full.board[2].rank, 3);
+  assert.ok(full.board.every(row => Object.keys(row).sort().join() === 'elapsedSeconds,guesses,name,rank,tied'));
   assert.doesNotMatch(JSON.stringify(full), /redribbon|anotheranswer|amarbleshape|\.png|user_id|solve_order/);
+
+  // Replacing today's round clears its visible board but retains the old scores for rollback.
+  const remake = randomUUID();
+  await db.exec('reset role; begin');
+  await db.query('update unwrap_private.puzzles set school_date = null where id = $1', [round]);
+  await seedPuzzle(db, { id: remake, schoolDate: '2026-12-03', normalizedAnswer: 'newitem', cropKeys: keys });
+  await db.exec('commit');
+  assert.equal((await db.query('select count(*)::int as n from unwrap_private.plays where puzzle_id = $1', [round])).rows[0].n, 12);
+  await db.exec('set role service_role');
+  const reset = await state('alice');
+  assert.equal(reset.round, remake);
+  assert.equal(reset.play, null);
+  assert.deepEqual(reset.board, []);
+  assert.equal((await send('alice', 'guess', miss)).status, 409);
+  const restarted = (await state('alice', 'start', { round: remake })).play;
+  assert.equal(restarted.guesses, 0);
+  assert.ok(Date.parse(restarted.startedAt) > 0);
 
   await at('2026-12-04T05:00:00Z');
   assert.equal((await state('alice')).opensAt, '2026-12-04T13:00:00+00:00');

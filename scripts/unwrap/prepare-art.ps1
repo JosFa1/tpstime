@@ -1,6 +1,7 @@
 param(
   [Parameter(Mandatory)][string]$Manifest,
-  [Parameter(Mandatory)][string]$Output
+  [Parameter(Mandatory)][string]$Output,
+  [switch]$Hard
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,7 +11,11 @@ $rows = Get-Content -LiteralPath $manifestFile.FullName -Raw | ConvertFrom-Json
 $outputDir = [IO.Directory]::CreateDirectory([IO.Path]::GetFullPath($Output))
 $clues = [IO.Directory]::CreateDirectory((Join-Path $outputDir 'clues'))
 $originals = [IO.Directory]::CreateDirectory((Join-Path $outputDir 'originals'))
-$fractions = @(0.02, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00)
+$fractions = if ($Hard) {
+  @(0.0025, 0.006, 0.012, 0.025, 0.05, 0.10, 0.20, 0.35, 0.55, 0.75, 1.00)
+} else {
+  @(0.02, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00)
+}
 
 function Export-Crop($Image, $Crop, [int]$Pixels, [string]$Path) {
   $bitmap = [Drawing.Bitmap]::new($Pixels, $Pixels, [Drawing.Imaging.PixelFormat]::Format24bppRgb)

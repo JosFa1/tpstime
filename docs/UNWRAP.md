@@ -30,7 +30,8 @@ npm run verify:unwrap-build
 ```
 
 `prepare-art.ps1` rebuilds a private image bundle from its private manifest. It creates real PNG crops,
-gives them opaque names, and strips every ancillary PNG chunk. `prepare-release.mjs` verifies the
+gives them opaque names, and strips every ancillary PNG chunk. Pass `-Hard` to open at 0.25% of the
+image area and reveal less on the first few guesses. `prepare-release.mjs` verifies the
 artifacts, tests the seed against the game migration, and writes the official seed SQL under the
 ignored directory. Neither script publishes anything.
 
@@ -52,3 +53,7 @@ ignored directory. Neither script publishes anything.
    school test accounts. Release the website separately once the backend is ready. If a release must
    be reverted, roll back the website and disable the Edge Function before considering any data
    deletion. Do not publish or import the localhost demo.
+
+The timer starts when the server records a new play. Rankings use fewest guesses followed by
+fastest whole seconds. Identical scores share a rank. Run resets retire the previous round from
+the schedule so its scores do not appear on the active board.

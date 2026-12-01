@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { GameError, RequestGame } from './api';
 import './unwrap.css';
 
-type Play = { guesses: number; solved: boolean; fullyRevealed: boolean };
+type Play = { guesses: number; solved: boolean; fullyRevealed: boolean; startedAt?: string | null; elapsedSeconds?: number | null };
+type BoardRow = { name: string; guesses: number; rank?: number; tied?: boolean; elapsedSeconds?: number | null };
 type Active = {
-  status: 'active'; round: string; closesAt: string; serverTime: string;
+  status: 'active'; round: string; closesAt: string; serverTime: string; timerTime?: string;
   hidden: boolean; canShowName: boolean; fullBoard: boolean;
-  board: { name: string; guesses: number }[]; play: Play | null; result: 'correct' | 'wrong' | null;
+  board: BoardRow[]; play: Play | null; result: 'correct' | 'wrong' | null;
 };
 type State = Active | { status: 'closed'; opensAt: string | null; serverTime: string };
 type Guess = { round: string; count: number; requestId: string; guess: string };
@@ -28,6 +29,24 @@ const message: Record<string, string> = {
 const codeFor = (error: unknown) => error instanceof GameError ? error.code : 'unavailable';
 const denied = (code: string | null) => code === 'session' || code === 'school';
 const guessesLabel = (count: number) => `${count} ${count === 1 ? 'guess' : 'guesses'}`;
+const timeLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+function ElapsedTimer({ startedAt, timerTime }: { startedAt: string; timerTime: string }) {
+  const serverElapsed = Math.max(0, Date.parse(timerTime) - Date.parse(startedAt));
+  const [seconds, setSeconds] = useState(Math.floor(serverElapsed / 1000));
+  useEffect(() => {
+    const sampledAt = performance.now();
+    let next: number;
+    function tick() {
+      const elapsed = serverElapsed + performance.now() - sampledAt;
+      setSeconds(previous => Math.max(previous, Math.floor(elapsed / 1000)));
+      next = window.setTimeout(tick, 1000 - (elapsed % 1000));
+    }
+    tick();
+    return () => window.clearTimeout(next);
+  }, [serverElapsed]);
+  return <p className="unwrap-timer" role="timer" aria-live="off">Elapsed time <time dateTime={`PT${seconds}S`}>{timeLabel(seconds)}</time></p>;
+}
 
 function Clue({ request, version, onDenied }: { request: RequestGame; version: string; onDenied: (code: string) => void }) {
   const [src, setSrc] = useState<{ version: string; url: string }>();
@@ -198,12 +217,14 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
       <section className="unwrap-card" aria-labelledby="unwrap-today">
         <h2 id="unwrap-today">Today’s puzzle</h2>
         {!play ? <>
-          <p>One run per day. You can leave and come back to the same clue.</p>
+          <p>One run per day. Your timer starts when you press Start and keeps running if you leave.</p>
           <p>Spelling counts. Capitalization and spaces don’t.</p>
           <button type="button" className="unwrap-button" disabled={pending} onClick={() => void mutate('start', {})}>Start today’s puzzle</button>
         </> : <>
+          {!play.solved && play.startedAt && active.timerTime &&
+            <ElapsedTimer key={active.round} startedAt={play.startedAt} timerTime={active.timerTime} />}
           <Clue request={request} version={`${active.round}:${play.guesses}`} onDenied={onDenied} />
-          {play.solved ? <p className="unwrap-solved">Solved in {guessesLabel(play.guesses)}!</p> : <>
+          {play.solved ? <p className="unwrap-solved">Solved in {guessesLabel(play.guesses)}{play.elapsedSeconds != null && <> · {timeLabel(play.elapsedSeconds)}</>}!</p> : <>
             <form className="unwrap-form" onSubmit={submit}>
               <label htmlFor="unwrap-guess">Your guess</label>
               <div>
@@ -219,13 +240,18 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
       </section>
       <section className="unwrap-card" aria-labelledby="unwrap-leaders">
         <h2 id="unwrap-leaders">Today’s leaderboard</h2>
-        <p className="unwrap-muted">{active.fullBoard ? 'Full board' : 'Top 10'} · Fewest guesses, then first to solve.</p>
+        <p className="unwrap-muted">{active.fullBoard ? 'Full board' : 'Top 10'} · Fewest guesses, then fastest time. Same score and time share a place.</p>
         {active.canShowName ? <label className="unwrap-privacy">
           <input type="checkbox" checked={active.hidden} disabled={pending} onChange={event => void mutate('privacy', { hidden: event.target.checked })} />
           <span>Hide my name<small>Other students will see Anonymous.</small></span>
         </label> : <p className="unwrap-muted">You’ll appear as Anonymous.</p>}
         {active.board.length ? <ol className="unwrap-board">
-          {active.board.map(({ name, guesses }, i) => <li key={i}><span>{name}</span><span aria-hidden="true">:</span><span>Within {guessesLabel(guesses)}</span></li>)}
+          {active.board.map(({ name, guesses, rank, tied, elapsedSeconds }, i) =>
+            <li key={i} value={rank ?? i + 1}>
+              <span>{name}</span><span aria-hidden="true">:</span><span>Within {guessesLabel(guesses)}</span>
+              {elapsedSeconds != null && <time dateTime={`PT${elapsedSeconds}S`}> · {timeLabel(elapsedSeconds)}</time>}
+              {tied && <span className="unwrap-tied">Tied</span>}
+            </li>)}
         </ol> : <p>Be the first to solve it.</p>}
       </section>
     </div>}
