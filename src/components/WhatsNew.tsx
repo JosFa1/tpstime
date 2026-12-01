@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './WhatsNew.css';
 
-const STORAGE_KEY = 'tpstime-thanksgiving-update-2026';
-const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScnX3LXrbtjXRo_NWm9qK19_uno2X9UPpZhqU00G8hqN801dw/viewform?embedded=true';
+const STORAGE_KEY = 'tpstime-christmas-update-2026';
 
 export default function WhatsNew() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -12,7 +11,7 @@ export default function WhatsNew() {
 
   useEffect(() => {
     if (!visible || !dialog.current) return;
-    dialog.current.showModal();
+    if (!dialog.current.open) dialog.current.showModal();
     try { localStorage.setItem(STORAGE_KEY, 'seen'); } catch { /* The prompt can appear again if storage is unavailable. */ }
   }, [visible]);
 
@@ -21,14 +20,9 @@ export default function WhatsNew() {
   }
 
   if (!visible) return null;
-  return <dialog ref={dialog} className="whats-new" aria-labelledby="feedback-title" onClose={dismiss}>
-    <header className="whats-new__header">
-      <h1 id="feedback-title" tabIndex={-1} autoFocus>What’s new in TPSTime</h1>
-      <p>A roomier clock, adjustable digit spacing in Settings → Display, and a new Thanksgiving theme. Prefer your usual look? Switch back anytime in Settings → Theme.</p>
-      <h2>Share your feedback</h2>
-      <p>Tell us what you think of the update and what you would like to see next.</p>
-    </header>
-    <iframe className="feedback-form" title="TPSTime feedback form" src={FORM_URL} />
-    <div className="whats-new__footer"><a href={FORM_URL} target="_blank" rel="noopener noreferrer">Open form in a new tab</a><button type="button" onClick={dismiss}>Close</button></div>
+  return <dialog ref={dialog} className="whats-new" aria-labelledby="whats-new-title" aria-describedby="whats-new-description" onClose={dismiss}>
+    <h1 id="whats-new-title">Happy holidays from TPSTime!</h1>
+    <p id="whats-new-description">Christmas mode brings gentle snowfall. Switch themes anytime in <strong>Settings → Theme</strong>, or turn off snowfall under <strong>Display</strong>.</p>
+    <div className="whats-new__footer"><button type="button" autoFocus onClick={dismiss}>Got it</button></div>
   </dialog>;
 }

@@ -179,6 +179,16 @@ html[data-reduce-motion] .settings-disclosure::details-content { transition: non
 }
 
 .clock-spacing-control { margin: .5rem 0 1.25rem; }
+.holiday-animation-help { margin: 0 0 1rem; }
+[data-theme="christmas"] .theme-mode[aria-pressed="true"] { background: var(--christmas-action); color: var(--color-text); }
+[data-theme="christmas"] .theme-preview-sample { background: var(--christmas-backdrop); }
+[data-theme="christmas"] .theme-preview-clock strong { color: var(--color-text); }
+.christmas-palettes { width: min(100%, 560px); margin-top: 1.25rem; }
+.christmas-palettes h3 { margin: 0; font-size: 1rem; font-weight: 650; }
+.christmas-palettes .theme-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding-bottom: 0; }
+.christmas-palettes .theme-preset { justify-content: start; width: 100%; min-height: 82px; padding: .55rem .4rem; gap: .45rem; }
+.christmas-palettes .theme-preset__palette { height: 16px; flex: none; }
+.christmas-palettes .theme-preset strong { font-size: .875rem; line-height: 1.2; }
 .clock-spacing-control output { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .clock-spacing-control input[type="range"] { display: block; width: 100%; height: 44px; padding: 0; accent-color: var(--color-primary); cursor: pointer; }
 .clock-spacing-preview { margin-top: 1rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: var(--color-primary); font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 750; text-align: center; font-variant-numeric: tabular-nums; }

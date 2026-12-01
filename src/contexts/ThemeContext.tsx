@@ -1,9 +1,9 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useState, ReactNode, useCallback } from 'react';
-import { readThemeMode, thanksgiving } from '../theme/thanksgiving';
+import { CHRISTMAS_PALETTE_KEY, ChristmasPalette, readChristmasPalette, readThemeMode } from '../theme/christmas';
 
 // Theme mode for the app
-export type ThemeMode = 'thanksgiving' | 'system' | 'light' | 'dark' | 'custom';
+export type ThemeMode = 'christmas' | 'system' | 'light' | 'dark' | 'custom';
 
 // Keys for CSS variables that define theme
 export type ThemeVarKey =
@@ -30,6 +30,8 @@ export interface CustomTheme {
 interface ThemeContextType {
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
+  christmasPalette: ChristmasPalette;
+  setChristmasPalette: (palette: ChristmasPalette) => void;
 
   // Saved custom themes
   savedThemes: CustomTheme[];
@@ -214,6 +216,7 @@ function clearInlineVars() {
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // Load from storage
   const [mode, setModeState] = useState<ThemeMode>(readThemeMode);
+  const [christmasPalette, setChristmasPaletteState] = useState(readChristmasPalette);
 
   const [savedThemes, setSavedThemes] = useState<CustomTheme[]>(() => {
     try {
@@ -232,7 +235,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 
   // Derived current vars based on mode
   const currentVars: ThemeVars = useMemo(() => {
-    if (mode === 'thanksgiving') return thanksgiving;
+    if (mode === 'christmas') return christmasPalette.vars;
     if (mode === 'light') return lightBase;
     if (mode === 'dark') return darkBase;
     if (mode === 'system') {
@@ -241,12 +244,14 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
     // custom
     return selectedCustomTheme?.vars || lightBase;
-  }, [mode, selectedCustomTheme]);
+  }, [mode, selectedCustomTheme, christmasPalette]);
 
   // Apply mode and variables to document
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-custom-theme', mode === 'custom' ? selectedCustomTheme?.id ?? '' : '');
+    if (mode === 'christmas') root.setAttribute('data-christmas-palette', christmasPalette.id);
+    else root.removeAttribute('data-christmas-palette');
     const updateThemeColor = (color: string) => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     updateThemeColor(currentVars['color-background']);
     // reset base attributes
@@ -281,9 +286,10 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       };
     } else {
       root.setAttribute('data-theme', mode);
+      clearInlineVars();
       applyVars(currentVars);
     }
-  }, [mode, currentVars, selectedCustomTheme?.id]);
+  }, [mode, currentVars, selectedCustomTheme?.id, christmasPalette.id]);
 
   // Persist
   useEffect(() => {
@@ -300,6 +306,11 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
 
   const setMode = useCallback((m: ThemeMode) => {
     setModeState(m);
+  }, []);
+
+  const setChristmasPalette = useCallback((palette: ChristmasPalette) => {
+    localStorage.setItem(CHRISTMAS_PALETTE_KEY, palette.id);
+    setChristmasPaletteState(palette);
   }, []);
 
   const selectCustomTheme = useCallback((id: string) => {
@@ -372,6 +383,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const contextValue: ThemeContextType = {
     mode,
     setMode,
+    christmasPalette,
+    setChristmasPalette,
     savedThemes,
     selectedCustomThemeId,
     selectCustomTheme,

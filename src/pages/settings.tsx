@@ -63,6 +63,8 @@ function Settings() {
               </div>
               <label className="settings-row">Show mini timer <input type="checkbox" checked={prefs.showMiniTimer} onChange={e => setPrefs(p => ({ ...p, showMiniTimer: e.target.checked }))} /></label>
               <label className="settings-row">Show progress bar <input type="checkbox" checked={showProgressBar} onChange={e => setShowProgressBar(e.target.checked)} /></label>
+              <label className="settings-row">Holiday animation <input type="checkbox" aria-describedby="holiday-animation-help" checked={prefs.holidayAnimation !== false} onChange={e => setPrefs(p => ({ ...p, holidayAnimation: e.target.checked }))} /></label>
+              <p id="holiday-animation-help" className="settings-note holiday-animation-help">Show falling snow in Christmas mode. Reduced motion turns snowfall off.</p>
               <details className="settings-disclosure" onToggle={revealExpandedDetails}>
                 <summary>Advanced display options <ChevronDown size={20} aria-hidden="true" /></summary>
                 <label className="settings-row">Time format <span className="settings-select"><select value={prefs.timeFormat} onChange={e => setPrefs(p => ({ ...p, timeFormat: e.target.value as '12h' | '24h' }))}><option value="12h">12 hour</option><option value="24h">24 hour</option></select><ChevronDown size={18} aria-hidden="true" /></span></label>

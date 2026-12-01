@@ -8,6 +8,7 @@ export type Preferences = {
   showMiniTimer: boolean;
   dyslexicFont: boolean;
   reduceMotion: boolean;
+  holidayAnimation?: boolean;
   defaultTab: 'timer' | 'schedule' | 'lightning';
 };
 
@@ -20,7 +21,7 @@ function read(): Preferences {
     const names = value.personalNames && typeof value.personalNames === 'object' && !Array.isArray(value.personalNames) ? value.personalNames : {};
     const personalNames = { ...defaults.personalNames };
     for (const period of Object.keys(personalNames)) personalNames[period] = typeof names[period] === 'string' ? names[period].slice(0, 40) : '';
-    return { personalNames, clockSpacing: typeof value.clockSpacing === 'number' && Number.isFinite(value.clockSpacing) ? Math.max(0, Math.min(12, value.clockSpacing)) : defaults.clockSpacing, timeFormat: value.timeFormat === '24h' ? '24h' : '12h', showSeconds: typeof value.showSeconds === 'boolean' ? value.showSeconds : true, showMiniTimer: value.showMiniTimer !== false, dyslexicFont: value.dyslexicFont === true, reduceMotion: value.reduceMotion === true, defaultTab: ['timer','schedule','lightning'].includes(value.defaultTab) ? value.defaultTab : 'timer' };
+    return { ...value, personalNames, clockSpacing: typeof value.clockSpacing === 'number' && Number.isFinite(value.clockSpacing) ? Math.max(0, Math.min(12, value.clockSpacing)) : defaults.clockSpacing, timeFormat: value.timeFormat === '24h' ? '24h' : '12h', showSeconds: typeof value.showSeconds === 'boolean' ? value.showSeconds : true, showMiniTimer: value.showMiniTimer !== false, dyslexicFont: value.dyslexicFont === true, reduceMotion: value.reduceMotion === true, defaultTab: ['timer','schedule','lightning'].includes(value.defaultTab) ? value.defaultTab : 'timer' };
   } catch { return defaults; }
 }
 

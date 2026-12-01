@@ -87,7 +87,7 @@ html[data-dyslexic-font] .schedule-row { font-size: clamp(1.125rem, 2.5vw, 2rem)
   .schedule-row { font-size: 1.125rem; }
 }
 @media (prefers-reduced-motion: reduce) { .schedule-row, .home-progress div { transition: none; } }
-@media (max-width: 400px) {
+@media (max-width: 480px) {
   .home-header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: 'days menu' 'tabs tabs'; gap: .5rem; }
   .home-days { grid-area: days; }
   .weekday-strip, .skeleton-weekdays { gap: .1rem; }
@@ -97,7 +97,47 @@ html[data-dyslexic-font] .schedule-row { font-size: clamp(1.125rem, 2.5vw, 2rem)
   .home-tabs > :last-child { grid-area: menu; flex: none; margin-left: 0; }
   .home-tab { flex: 1; min-width: 0; flex-direction: column; justify-content: center; gap: .2rem; min-height: 54px; padding: .25rem .15rem; font-size: .8125rem; white-space: normal; overflow-wrap: anywhere; }
   .home-tab:first-child { flex: .75; }
-  .home-tab:last-child { flex: 1.4; }
+  #lightning-tab { flex: 1.4; }
 }
 
 html[data-dyslexic-font] .timer-digits--long { font-size: clamp(2.5rem, 11vw, 11rem); }
+
+.home-shell--christmas {
+  position: relative;
+  isolation: isolate;
+  background: var(--christmas-backdrop);
+}
+#root:has(> .demo-notice) > .home-shell--christmas { min-height: calc(100dvh - 32px); }
+.home-shell--christmas .timer-description { align-items: flex-end; }
+.home-shell--christmas .timer-description p { font-family: var(--christmas-display-font); font-weight: 700; }
+.home-shell--christmas .timer-clock { margin: clamp(.25rem, 1vh, .65rem) auto clamp(1.5rem, 3.5vh, 2.5rem); }
+.home-shell--christmas .timer-digits {
+  color: var(--color-text);
+  font-family: var(--christmas-display-font);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+@media (max-width: 360px) {
+  html:not([data-dyslexic-font]) .home-shell--christmas .timer-digits:not(.timer-digits--long) {
+    font-size: min(5rem, 22vw);
+  }
+}
+.home-shell--christmas .weekday { color: var(--color-text-secondary); }
+.home-shell--christmas .weekday.today {
+  background: color-mix(in srgb, var(--christmas-metal) 15%, var(--color-surface));
+  color: var(--color-primary);
+  border-color: var(--christmas-metal);
+  box-shadow: none;
+}
+.home-shell--christmas .weekday.selected {
+  background: color-mix(in srgb, var(--christmas-action) 72%, var(--color-background));
+  color: var(--color-text);
+  border-color: var(--color-secondary);
+  box-shadow: none;
+}
+.home-shell--christmas .home-tab.active { border-bottom-color: var(--color-secondary); }
+.home-shell--christmas .home-progress { background: color-mix(in srgb, var(--color-border) 55%, var(--color-surface)); }
+.home-shell--christmas .home-progress div { background: linear-gradient(90deg, var(--christmas-action), var(--color-secondary)); }
+.home-shell--christmas .schedule-row.next { color: var(--color-text); font-weight: 600; }
+.home-shell--christmas .timer-summary small { color: var(--color-primary); }
+.home-shell--christmas .timer-summary > div:last-child small { color: var(--color-accent); }

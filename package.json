@@ -25,6 +25,8 @@
     "start": "craco start",
     "build": "craco build",
     "test": "craco test",
+    "test:unwrap": "node --test scripts/unwrap/game.test.mjs",
+    "verify:unwrap-build": "node scripts/unwrap/verify-build.mjs",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {
@@ -47,6 +49,7 @@
   },
   "devDependencies": {
     "@craco/craco": "^7.1.0",
+    "@electric-sql/pglite": "0.6.1",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "autoprefixer": "^10.4.21",

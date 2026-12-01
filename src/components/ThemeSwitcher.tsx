@@ -5,6 +5,7 @@ import CustomThemePanel from './CustomThemePanel';
 import { PublishedTheme } from '../hooks/useSchedule';
 import { Skeleton } from './Loading';
 import { revealExpandedDetails } from './settingsDisclosure';
+import { christmasPalettes } from '../theme/christmas';
 
 const ModeButton: React.FC<{ active: boolean; onClick: () => void; children: React.ReactNode }> = ({ active, onClick, children }) => (
   <button
@@ -33,7 +34,7 @@ const PreviewCard = () => (
 const presetKeys: ThemeVarKey[] = ['color-primary', 'color-secondary', 'color-border', 'color-background', 'color-surface', 'color-text', 'color-text-secondary'];
 
 const ThemeSwitcher: React.FC<{ themes?: PublishedTheme[]; loading?: boolean }> = ({ themes = [], loading = false }) => {
-  const { mode, setMode, savedThemes, selectedCustomThemeId, currentVars, addCustomTheme, selectCustomTheme, selectPublishedTheme } = useTheme();
+  const { mode, setMode, christmasPalette, setChristmasPalette, savedThemes, selectedCustomThemeId, currentVars, addCustomTheme, selectCustomTheme, selectPublishedTheme } = useTheme();
   const presets = [
     { id: 'nord', name: 'Nord', vars: ['#88C0D0','#8FBCBB','#4C566A','#2E3440','#3B4252','#ECEFF4','#D8DEE9'] },
     { id: 'dracula', name: 'Dracula', vars: ['#BD93F9','#FF79C6','#525568','#282A36','#343746','#F8F8F2','#C5C8D6'] },
@@ -46,12 +47,22 @@ const ThemeSwitcher: React.FC<{ themes?: PublishedTheme[]; loading?: boolean }> 
         <div>
           <div className="settings-section-heading"><h2>Theme</h2></div>
           <div className="theme-modes" aria-label="Theme mode">
-            <ModeButton active={mode === 'thanksgiving'} onClick={() => setMode('thanksgiving')}>Thanksgiving</ModeButton>
+            <ModeButton active={mode === 'christmas'} onClick={() => setMode('christmas')}>Christmas</ModeButton>
             <ModeButton active={mode === 'system'} onClick={() => setMode('system')}>System</ModeButton>
             <ModeButton active={mode === 'light'} onClick={() => setMode('light')}>Light</ModeButton>
             <ModeButton active={mode === 'dark'} onClick={() => setMode('dark')}>Dark</ModeButton>
             <ModeButton active={mode === 'custom'} onClick={() => setMode('custom')}>Custom</ModeButton>
           </div>
+          {mode === 'christmas' && <section className="christmas-palettes" aria-labelledby="christmas-palettes-title">
+            <h3 id="christmas-palettes-title">Christmas palette</h3>
+            <div className="theme-presets">
+              {christmasPalettes.map(palette => <button key={palette.id} type="button" className="theme-preset"
+                aria-pressed={palette.id === christmasPalette.id} onClick={() => setChristmasPalette(palette)}>
+                <span className="theme-preset__palette" aria-hidden="true">{palette.swatches.map(color => <span key={color} style={{ backgroundColor: color }} />)}</span>
+                <strong>{palette.name}</strong>
+              </button>)}
+            </div>
+          </section>}
         </div>
         <div className="theme-preview"><PreviewCard /></div>
       </div>

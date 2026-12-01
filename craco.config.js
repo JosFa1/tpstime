@@ -1,3 +1,5 @@
+const loopbackDemo = process.env.NODE_ENV === 'development' && process.env.REACT_APP_PREVIEW_DEMO === 'true';
+
 module.exports = {
   devServer: {
     // Use sockjs instead of ws to avoid RSV1 compression issues
@@ -26,9 +28,9 @@ module.exports = {
     },
         
     // Host configuration - simplified
-    host: '0.0.0.0',
+    host: loopbackDemo ? 'localhost' : '0.0.0.0',
     port: 3000,
-    allowedHosts: 'all',
+    allowedHosts: loopbackDemo ? ['localhost', '127.0.0.1', '[::1]'] : 'all',
     // Same-origin access to the official feed during local development.
     proxy: {
       '/api/lightning-alert': {

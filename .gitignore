@@ -10,6 +10,7 @@
 
 # production
 /build
+/.unwrap-private/
 
 # misc
 .DS_Store

@@ -1,0 +1,8 @@
+project_id = "tpstime-unwrap"
+
+[api]
+schemas = ["api"]
+
+[functions.unwrap]
+verify_jwt = false
+entrypoint = "./functions/unwrap/index.ts"

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import Clock from "../components/clock";
 import ClockDescription from "../components/clockDescription";
@@ -12,15 +13,19 @@ import HamburgerMenu from "../components/HamburgerMenu";
 import FooterNote from "../components/FooterNote";
 import LightningWidget from "../components/LightningWidget";
 import WhatsNew from "../components/WhatsNew";
+import ChristmasSnow from "../components/ChristmasSnow";
 import { usePreferences } from "../preferences";
 import { useTheme } from "../contexts/ThemeContext";
 import "./home.css";
-import { Clock3, CalendarDays, Zap } from "lucide-react";
+import { Clock3, CalendarDays, Zap, Gift } from "lucide-react";
 import { RequestError, Skeleton } from '../components/Loading';
 
 const MiniTimer = lazy(() => import("../components/MiniTimer").then(module => ({ default: module.MiniTimer })));
+const Unwrap = lazy(() => import("./unwrap"));
 
-type Tab = "timer" | "schedule" | "lightning";
+const tabs = [["timer", Clock3, "Timer"], ["schedule", CalendarDays, "Schedule"],
+  ["lightning", Zap, "Lightning Alert"], ["unwrap", Gift, "Unwrap"]] as const;
+type Tab = typeof tabs[number][0];
 
 export function ProgressBar({ schedule }: { schedule: ClassPeriod[] }) {
   const [progress, setProgress] = useState(0);
@@ -38,12 +43,24 @@ export function ProgressBar({ schedule }: { schedule: ClassPeriod[] }) {
 }
 
 function Home() {
-  const [prefs] = usePreferences();
+  const [prefs, setPrefs] = usePreferences();
   const { mode, selectedCustomThemeId } = useTheme();
   const today = schoolToday();
   const isWeekend = [0, 6].includes(new Date(`${today}T12:00:00Z`).getUTCDay());
-  const [tab, setTab] = useState<Tab>(prefs.defaultTab);
-  const [focusedTab, setFocusedTab] = useState<Tab>(prefs.defaultTab);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [normalTab, setNormalTab] = useState<Exclude<Tab, 'unwrap'>>(prefs.defaultTab);
+  const unwrapSelected = new URLSearchParams(location.search).get('tab') === 'unwrap';
+  const tab = unwrapSelected ? 'unwrap' : normalTab;
+  const [focusedTab, setFocusedTab] = useState<Tab>(tab);
+  useEffect(() => setFocusedTab(tab), [tab]);
+  const setTab = (next: Tab) => {
+    if (next !== 'unwrap') setNormalTab(next);
+    if ((next === 'unwrap') === unwrapSelected) return;
+    const search = new URLSearchParams(location.search);
+    if (next === 'unwrap') search.set('tab', 'unwrap'); else search.delete('tab');
+    navigate({ pathname: '/', search: search.toString() });
+  };
   const tabButtons = useRef<Array<HTMLButtonElement | null>>([]);
   const [selectedDate, setSelectedDate] = useState(isWeekend ? "" : today);
   const [scheduleType, setScheduleType] = useState<"US" | "MS">(() =>
@@ -97,17 +114,24 @@ function Home() {
   const [showProgressBar, setShowProgressBar] = useState(() => localStorage.getItem("showProgressBar") !== "false");
 
   return (
-    <main className={`home-shell${mode === 'custom' && selectedCustomThemeId === 'hay' ? ' home-shell--hay' : ''}`}>
+    <main className={`home-shell${mode === 'christmas' ? ' home-shell--christmas' : mode === 'custom' && selectedCustomThemeId === 'hay' ? ' home-shell--hay' : ''}`}>
       <WhatsNew />
+      {mode === 'christmas' && !prefs.reduceMotion && <>
+        {prefs.holidayAnimation !== false && <ChristmasSnow />}
+        <button type="button" role="switch" aria-checked={prefs.holidayAnimation !== false} className="christmas-snow-toggle"
+          onClick={() => setPrefs(p => ({ ...p, holidayAnimation: p.holidayAnimation === false }))}>
+          <span className="christmas-snow-toggle__track" aria-hidden="true" />Snowflakes
+        </button>
+      </>}
       <header className="home-header">
         <div className="home-days">
           {loading ? <Skeleton shape="weekdays" label="" /> : <Weekdays weeklySchedule={weekDays} todayDate={isWeekend ? "" : today} selectedDate={tab === 'schedule' ? selectedDate : undefined} onSelect={(date) => { setSelectedDate(date); setTab("schedule"); setFocusedTab('schedule'); }} />}
         </div>
         <nav className="home-tabs" aria-label="Main navigation">
           <div className="home-tablist" role="tablist" aria-label="Views" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setFocusedTab(tab); }}>
-          {([ ["timer", Clock3, "Timer"], ["schedule", CalendarDays, "Schedule"], ["lightning", Zap, "Lightning Alert"] ] as const).map(([id, Icon, label], index) => (
+          {tabs.map(([id, Icon, label], index) => (
             <button key={id} ref={element => { tabButtons.current[index] = element; }} type="button" role="tab" id={`${id}-tab`} aria-controls={`${id}-panel`} aria-selected={tab === id} tabIndex={focusedTab === id ? 0 : -1} className={`home-tab ${tab === id ? "active" : ""}`} onFocus={() => setFocusedTab(id)} onClick={() => setTab(id)} onKeyDown={event => {
-              const next = event.key === 'ArrowRight' ? (index + 1) % 3 : event.key === 'ArrowLeft' ? (index + 2) % 3 : event.key === 'Home' ? 0 : event.key === 'End' ? 2 : null;
+              const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
               if (next !== null) { event.preventDefault(); tabButtons.current[next]?.focus(); }
             }}>
               <Icon aria-hidden="true" size={20} strokeWidth={1.8} />{label}
@@ -142,6 +166,9 @@ function Home() {
       </section>
 
       <section className="lightning-view" role="tabpanel" id="lightning-panel" aria-labelledby="lightning-tab" tabIndex={0} hidden={tab !== 'lightning'}>{tab === 'lightning' && <LightningWidget />}</section>
+      <section role="tabpanel" id="unwrap-panel" aria-labelledby="unwrap-tab" tabIndex={0} hidden={tab !== 'unwrap'}>
+        {tab === 'unwrap' && <Suspense fallback={<p className="home-message" role="status">Loading Unwrap…</p>}><Unwrap /></Suspense>}
+      </section>
       <FooterNote />
     </main>
   );

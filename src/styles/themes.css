@@ -14,6 +14,37 @@
   --color-success: #388e3c;
 }
 
+[data-theme="christmas"] {
+  --christmas-header: #165b33;
+  --christmas-halo: color-mix(in srgb, #146b3a 60%, var(--color-background));
+  --christmas-action: #bb2528;
+  --christmas-action-hover: #9f2026;
+  --christmas-metal: #d4af37;
+  --christmas-backdrop: radial-gradient(ellipse at 50% 38%, var(--christmas-halo), transparent 70%),
+    linear-gradient(155deg, var(--christmas-header), var(--color-background) 75%);
+  --christmas-display-font: Georgia, "Times New Roman", serif;
+}
+
+[data-theme="christmas"][data-christmas-palette="frost"] {
+  --christmas-header: #0a1040;
+  --christmas-halo: #253c61;
+  --christmas-action: #1a0a5c;
+  --christmas-action-hover: #352678;
+  --christmas-metal: #c0c8d8;
+}
+
+[data-theme="christmas"][data-christmas-palette="warm"] {
+  --christmas-header: color-mix(in srgb, #7a2e22 55%, var(--color-background));
+  --christmas-halo: color-mix(in srgb, #a85434 58%, var(--color-background));
+  --christmas-action: #7a2e22;
+  --christmas-action-hover: #91402d;
+  --christmas-metal: #d7b25f;
+}
+
+[data-theme="christmas"] :is(.schedule-heading h1, .settings-title h1, .settings-section-heading h2, .theme-preview-clock strong, .whats-new h1) {
+  font-family: var(--christmas-display-font);
+}
+
 [data-theme="trinity"] {
   /* Trinity theme (old light) */
   --color-primary: #FDB414;

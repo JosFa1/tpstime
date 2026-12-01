@@ -3,7 +3,7 @@ const CALLBACK = 'https://www.tpstime.com/auth/callback/';
 const FLOW_KEY = 'tpstime.website.google-flow.v1';
 const STATE = /^website_[A-Za-z0-9_-]{43}$/;
 
-type WebsiteUser = { email: string; name: string; picture?: string };
+type WebsiteUser = { email: string; name: string; picture?: string; returnToUnwrap?: true };
 
 /** The callback reached a tab/profile without this flow's verifier; the caller may restart sign-in. */
 export class WebsiteFlowLostError extends Error {}
@@ -31,7 +31,7 @@ function base64Url(bytes: Uint8Array): string {
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export async function startWebsiteGoogleSignIn(): Promise<string> {
+export async function startWebsiteGoogleSignIn(returnToUnwrap = false): Promise<string> {
   localStorage.removeItem(FLOW_KEY);
   const verifier = base64Url(crypto.getRandomValues(new Uint8Array(64)));
   const challenge = base64Url(new Uint8Array(
@@ -51,7 +51,8 @@ export async function startWebsiteGoogleSignIn(): Promise<string> {
     throw new Error('Invalid Google authorization response.');
   }
   // localStorage, not sessionStorage: Google may return in a new tab or window of this browser.
-  localStorage.setItem(FLOW_KEY, JSON.stringify({ state: result.state, verifier, createdAt: Date.now() }));
+  localStorage.setItem(FLOW_KEY, JSON.stringify({ state: result.state, verifier, createdAt: Date.now(),
+    ...(returnToUnwrap ? { returnToUnwrap: true } : {}) }));
   return authorization.toString();
 }
 
@@ -102,6 +103,7 @@ export async function finishWebsiteGoogleSignIn(): Promise<WebsiteUser | null> {
     email: user.email,
     name: typeof user.name === 'string' && user.name ? user.name : user.email.split('@')[0],
     ...(typeof user.picture === 'string' ? { picture: user.picture } : {}),
+    ...(flow.returnToUnwrap === true ? { returnToUnwrap: true } : {}),
   };
   // Preserve the website's existing session/profile storage contract.
   localStorage.setItem('accessToken', session.access_token);

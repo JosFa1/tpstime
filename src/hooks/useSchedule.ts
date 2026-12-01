@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { localPreview } from "../localPreview";
+import { SUPABASE_URL, renewWebsiteSession, websiteSession } from '../utils/websiteSession';
 
 // Same published schedule the TPSTime extension reads, managed in the admin panel.
-export const SUPABASE_URL = "https://bbeswtssigkglspkleyc.supabase.co";
 const SCHEDULE_URL = `${SUPABASE_URL}/functions/v1/extension-schedule`;
-// Publishable key: public by design, only used to renew and revoke the signed-in session.
-export const PUBLISHABLE_KEY = "sb_publishable_gsu7MkBFYTqUGYzXvgdkow_yUT6P9Dy";
+export { PUBLISHABLE_KEY, SUPABASE_URL } from '../utils/websiteSession';
 
 export type ScheduleBlock = {
   name: string;
@@ -45,28 +44,9 @@ export function currentMonday(now = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
 
-async function renewSession(signal: AbortSignal): Promise<boolean> {
-  const refreshToken = localStorage.getItem("refreshToken");
-  if (!refreshToken) return false;
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-    method: "POST",
-    headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-    signal,
-  });
-  if (signal.aborted || localStorage.getItem("refreshToken") !== refreshToken) throw new DOMException("Obsolete session request", "AbortError");
-  if (!response.ok) return false;
-  const session = await response.json();
-  if (signal.aborted || localStorage.getItem("refreshToken") !== refreshToken) throw new DOMException("Obsolete session request", "AbortError");
-  if (typeof session.access_token !== "string" || typeof session.refresh_token !== "string") return false;
-  localStorage.setItem("accessToken", session.access_token);
-  localStorage.setItem("refreshToken", session.refresh_token);
-  return true;
-}
-
 function signOutToLogin() {
   ["user", "accessToken", "refreshToken"].forEach((key) => localStorage.removeItem(key));
-  window.location.assign("/login");
+  window.location.assign(new URLSearchParams(window.location.search).get('tab') === 'unwrap' ? '/login?return=unwrap' : '/login');
 }
 
 async function fetchWeek(signal: AbortSignal, houseHistory: boolean, pointsTimeline: boolean): Promise<PublishedWeek> {
@@ -102,19 +82,20 @@ async function fetchWeek(signal: AbortSignal, houseHistory: boolean, pointsTimel
       ],
     };
   }
-  const request = () =>
+  const session = websiteSession();
+  const request = (access: string | null) =>
     fetch(`${SCHEDULE_URL}?week=${currentMonday()}&divisions=1${houseHistory ? "&houseHistory=1" : ""}${pointsTimeline ? "&pointsTimeline=1" : ""}`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("accessToken") ?? ""}` },
+      headers: { Authorization: `Bearer ${access ?? ""}` },
       signal,
     });
-  let response = await request();
+  let response = await request(session.access);
   if (response.status === 401) {
-    if (!(await renewSession(signal))) {
+    if (!(await renewWebsiteSession(session, signal))) {
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       signOutToLogin();
       throw new Error("Your session expired. Please sign in again.");
     }
-    response = await request();
+    response = await request(websiteSession().access);
   }
   if (!response.ok) throw new Error("The schedule could not be loaded.");
   const data = await response.json();

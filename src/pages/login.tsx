@@ -7,6 +7,8 @@ import { localPreview } from '../localPreview';
 const Login: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const returnToUnwrap = new URLSearchParams(location.search).get('return') === 'unwrap' ||
+    new URLSearchParams(location.state?.from?.search).get('tab') === 'unwrap';
   const { isAuthenticated } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -27,15 +29,16 @@ const Login: React.FC = () => {
 
   useEffect(() => {
     if (!enableAuth || localPreview) {
+      if (returnToUnwrap && !localPreview) return;
       // Auth disabled - redirect straight to home
       navigate('/', { replace: true });
       return;
     }
 
-    if (isAuthenticated) {
+    if (isAuthenticated && !returnToUnwrap) {
       navigate('/');
     }
-  }, [isAuthenticated, navigate, enableAuth]);
+  }, [isAuthenticated, navigate, enableAuth, returnToUnwrap]);
 
   // If we arrive here after a failed auth attempt, surface the error and show help
   useEffect(() => {
@@ -56,7 +59,7 @@ const Login: React.FC = () => {
     setError(null);
     try {
       // This will redirect to Google's auth page
-      await GoogleAuthService.getInstance().signIn();
+      await GoogleAuthService.getInstance().signIn(returnToUnwrap);
     } catch (err) {
       setLoading(false);
       setError('Failed to initiate sign-in process');

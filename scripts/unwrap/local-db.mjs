@@ -1,0 +1,53 @@
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+
+const migration = new URL('../../supabase/migrations/20261201013312_unwrap_game.sql', import.meta.url);
+
+export async function createDatabase(directory) {
+  const db = new PGlite(directory);
+  try {
+    await db.exec(`
+      create schema if not exists api;
+      create schema if not exists auth;
+      create schema if not exists storage;
+      create table if not exists auth.users (id uuid primary key);
+      create table if not exists storage.buckets (id text primary key, name text, public boolean);
+      create table if not exists storage.objects (bucket_id text, name text);
+      alter table storage.objects enable row level security;
+      do $$ begin
+        if not exists (select from pg_roles where rolname = 'anon') then
+          create role anon;
+          create role authenticated;
+          create role service_role bypassrls;
+          grant usage on schema api to service_role, authenticated;
+        end if;
+      end $$;
+    `);
+    const [{ installed }] = (await db.query("select to_regclass('unwrap_private.puzzles') is not null as installed")).rows;
+    if (!installed) await db.exec(await readFile(migration, 'utf8'));
+    return db;
+  } catch (error) {
+    await db.close();
+    throw error;
+  }
+}
+
+export async function seedPuzzle(db, { id, schoolDate, normalizedAnswer, cropKeys }) {
+  await db.query(`
+    insert into unwrap_private.puzzles (id, school_date, answer, crop_keys) values ($1, $2, $3, $4)
+    on conflict (school_date) do update set answer = excluded.answer, crop_keys = excluded.crop_keys
+  `, [id, schoolDate, normalizedAnswer, cropKeys]);
+}
+
+const args = ['p_user', 'p_first_name', 'p_full_board', 'p_action', 'p_round', 'p_hidden', 'p_count', 'p_request', 'p_guess'];
+export function executeGame(db, params) {
+  return db.query('select api.unwrap_game($1, $2, $3, $4, $5, $6, $7, $8, $9) as state',
+    args.map((name) => params[name])).then(({ rows }) => rows[0].state);
+}
+
+export async function setScheduleTime(db, timestamp) {
+  await db.exec(`
+    create or replace function unwrap_private.schedule_time() returns timestamptz
+    language sql volatile set search_path = '' as $$ select '${new Date(timestamp).toISOString()}'::timestamptz $$;
+  `);
+}

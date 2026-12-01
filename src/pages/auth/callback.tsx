@@ -29,8 +29,9 @@ const OAuthCallback: React.FC = () => {
         const websiteUser = await finishWebsiteGoogleSignIn();
         if (websiteUser) {
           sessionStorage.removeItem(RETRY_KEY);
-          login(websiteUser);
-          navigate('/', { replace: true });
+          const { returnToUnwrap, ...profile } = websiteUser;
+          login(profile);
+          navigate(returnToUnwrap ? '/?tab=unwrap' : '/', { replace: true });
           return;
         }
         const timepsRelay = await exchangeTimePSIdToken(window.location.hash) ||

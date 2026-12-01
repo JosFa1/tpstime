@@ -1,4 +1,4 @@
-import { readThemeMode, thanksgiving } from './thanksgiving';
+import { readThemeMode, readChristmasPalette } from './christmas';
 
 export function initializeThemeFromSystemPreference() {
   const SAVED_KEY = 'savedThemes';
@@ -30,11 +30,14 @@ export function initializeThemeFromSystemPreference() {
   // Reset base
   root.classList.remove('dark');
   root.removeAttribute('data-theme');
+  root.removeAttribute('data-christmas-palette');
   clearInlineVars();
 
-  if (mode === 'thanksgiving') {
-    root.setAttribute('data-theme', 'thanksgiving');
-    applyVars(thanksgiving);
+  if (mode === 'christmas') {
+    const palette = readChristmasPalette();
+    root.setAttribute('data-theme', 'christmas');
+    root.setAttribute('data-christmas-palette', palette.id);
+    applyVars(palette.vars);
   } else if (mode === 'dark') {
     root.classList.add('dark');
   } else if (mode === 'light') {

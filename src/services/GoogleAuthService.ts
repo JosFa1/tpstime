@@ -24,9 +24,9 @@ class GoogleAuthService {
   /**
    * Redirect to Google authentication page
    */
-  async signIn(): Promise<void> {
+  async signIn(returnToUnwrap = false): Promise<void> {
     localStorage.removeItem('auth_code');
-    const authUrl = await startWebsiteGoogleSignIn();
+    const authUrl = await startWebsiteGoogleSignIn(returnToUnwrap);
     window.location.assign(authUrl);
   }
 }
