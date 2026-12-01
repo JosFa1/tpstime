@@ -25,8 +25,9 @@ test('the game protects release windows, progress, ranking, retries, and per-vie
   t.after(() => db.close());
   const alice = { id: randomUUID(), firstName: 'Avery', fullBoard: false };
   const bob = { id: randomUUID(), firstName: 'Sam', fullBoard: true };
-  const pupils = { alice, bob, outsider: { denied: true } };
-  for (const { id } of [alice, bob]) await db.query('insert into auth.users values ($1)', [id]);
+  const peer = { id: randomUUID(), firstName: 'Lee', fullBoard: false };
+  const pupils = { alice, bob, peer, outsider: { denied: true } };
+  for (const { id } of [alice, bob, peer]) await db.query('insert into auth.users values ($1)', [id]);
   const round = randomUUID();
   const next = randomUUID();
   const later = randomUUID();
@@ -126,7 +127,11 @@ test('the game protects release windows, progress, ranking, retries, and per-vie
     [['Sam', 2, 1, false], ['Avery (Hidden)', 2, 2, false]]);
   assert.ok(sorted[0].elapsedSeconds < sorted[1].elapsedSeconds);
   assert.equal((await state('alice')).play.elapsedSeconds, sorted[1].elapsedSeconds);
-  assert.equal((await state('bob')).board[1].name, 'Anonymous');
+  assert.equal((await state('bob')).board[1].name, 'Avery (Hidden)');
+  assert.equal((await state('peer')).board[1].name, 'Anonymous');
+  const spoofed = await state('peer', 'privacy', { round, hidden: false, fullBoard: true, p_full_board: true });
+  assert.equal(spoofed.fullBoard, false);
+  assert.equal(spoofed.board[1].name, 'Anonymous');
   assert.equal((await state('alice', 'start', start)).play.solved, true);
   assert.equal((await send('alice', 'guess', guess(2, 'RedRibbon'))).status, 409);
   assert.equal((await state('alice', 'privacy', { round, hidden: false })).board[1].name, 'Avery');

@@ -57,3 +57,6 @@ ignored directory. Neither script publishes anything.
 The timer starts when the server records a new play. Rankings use fewest guesses followed by
 fastest whole seconds. Identical scores share a rank. Run resets retire the previous round from
 the schedule so its scores do not appear on the active board.
+
+The account in `UNWRAP_FULL_BOARD_EMAIL` can see hidden first names marked `(Hidden)`. Other
+players see `Anonymous`, and players can see their own hidden first name.

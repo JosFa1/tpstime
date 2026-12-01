@@ -12,7 +12,12 @@
 }
 
 :root { --font-sans: 'Source Sans 3', 'Segoe UI', sans-serif; }
-html { font-family: var(--font-sans); font-weight: 450; }
+html {
+  font-family: var(--font-sans);
+  font-weight: 450;
+  overscroll-behavior-y: none;
+  background-color: var(--color-background);
+}
 button, input, select, textarea { font-family: inherit; }
 
 @font-face {

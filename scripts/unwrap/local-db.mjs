@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const migration = new URL('../../supabase/migrations/20261201013312_unwrap_game.sql', import.meta.url);
 export const timerMigration = new URL('../../supabase/migrations/20261201140109_unwrap_elapsed_time.sql', import.meta.url);
+const adminNamesMigration = new URL('../../supabase/migrations/20261201165800_unwrap_admin_hidden_names.sql', import.meta.url);
 
 export async function createDatabase(directory, { timers = true } = {}) {
   const db = new PGlite(directory);
@@ -34,6 +35,7 @@ export async function createDatabase(directory, { timers = true } = {}) {
         ) as installed
       `)).rows;
       if (!installed) await db.exec(await readFile(timerMigration, 'utf8'));
+      await db.exec(await readFile(adminNamesMigration, 'utf8'));
     }
     return db;
   } catch (error) {
