@@ -37,6 +37,7 @@
 .unwrap-board li span + span { margin-left: .4rem; }
 .unwrap-board li span:first-child { font-weight: 700; }
 .unwrap-tied { display: inline-block; border: 1px solid currentColor; border-radius: 1em; padding: 0 .45em; font-size: .8em; font-weight: 700; }
+.unwrap-flagged { display: inline-block; margin-inline-start: .4rem; padding: 0 .45em; border-radius: 1em; background: #a3242c; color: white; font-size: .8em; font-weight: 700; }
 .unwrap-demo { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-top: .8rem; font-weight: 650; }
 @media (max-width: 700px) {
   .unwrap-grid { grid-template-columns: minmax(0, 1fr); }

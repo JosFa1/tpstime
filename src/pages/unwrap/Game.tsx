@@ -30,6 +30,8 @@ const codeFor = (error: unknown) => error instanceof GameError ? error.code : 'u
 const denied = (code: string | null) => code === 'session' || code === 'school';
 const guessesLabel = (count: number) => `${count} ${count === 1 ? 'guess' : 'guesses'}`;
 const timeLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+const isFlagged = ({ guesses, elapsedSeconds }: BoardRow) =>
+  guesses === 1 && elapsedSeconds != null && elapsedSeconds <= 3;
 
 function ElapsedTimer({ startedAt, timerTime }: { startedAt: string; timerTime: string }) {
   const serverElapsed = Math.max(0, Date.parse(timerTime) - Date.parse(startedAt));
@@ -80,6 +82,7 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
   const [feedback, setFeedback] = useState('');
   const [guess, setGuess] = useState('');
   const [pending, setPending] = useState(false);
+  const [hideFlagged, setHideFlagged] = useState(false);
   const read = useRef<AbortController | undefined>(undefined);
   const write = useRef<AbortController | undefined>(undefined);
   const lastGuess = useRef<Guess | undefined>(undefined);
@@ -145,6 +148,9 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
   }, [boundary, serverTime, demoControls, refresh]);
 
   const active = state?.status === 'active' ? state : undefined;
+  const board = active?.board ?? [];
+  const visibleBoard = board.map((row, i) => ({ ...row, place: row.rank ?? i + 1, flagged: isFlagged(row) }))
+    .filter(row => !hideFlagged || !row.flagged);
   const play = active?.play;
   const round = active?.round;
   useEffect(() => { setFeedback(''); setGuess(''); lastGuess.current = undefined; }, [round]);
@@ -245,14 +251,19 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
           <input type="checkbox" checked={active.hidden} disabled={pending} onChange={event => void mutate('privacy', { hidden: event.target.checked })} />
           <span>Hide my name on the student leaderboard</span>
         </label> : <p className="unwrap-muted">You’ll appear as Anonymous.</p>}
-        {active.board.length ? <ol className="unwrap-board">
-          {active.board.map(({ name, guesses, rank, tied, elapsedSeconds }, i) =>
-            <li key={i} value={rank ?? i + 1}>
+        <label className="unwrap-privacy">
+          <input type="checkbox" checked={hideFlagged} onChange={event => setHideFlagged(event.target.checked)} />
+          <span>Remove possible cheaters<small>Flags one-guess solves in 3 seconds or less. Applies only to your view.</small></span>
+        </label>
+        {visibleBoard.length ? <ol className="unwrap-board">
+          {visibleBoard.map(({ name, guesses, place, tied, elapsedSeconds, flagged }, i) =>
+            <li key={i} value={place}>
               <span>{name}</span><span aria-hidden="true">:</span><span>Within {guessesLabel(guesses)}</span>
               {elapsedSeconds != null && <time dateTime={`PT${elapsedSeconds}S`}> · {timeLabel(elapsedSeconds)}</time>}
               {tied && <span className="unwrap-tied">Tied</span>}
+              {flagged && <span className="unwrap-flagged">Flagged</span>}
             </li>)}
-        </ol> : <p>Be the first to solve it.</p>}
+        </ol> : <p>{board.length ? 'No scores to show with this filter.' : 'Be the first to solve it.'}</p>}
       </section>
     </div>}
   </div>;
