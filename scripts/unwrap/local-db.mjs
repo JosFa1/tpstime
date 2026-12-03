@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 const migration = new URL('../../supabase/migrations/20261201013312_unwrap_game.sql', import.meta.url);
 export const timerMigration = new URL('../../supabase/migrations/20261201140109_unwrap_elapsed_time.sql', import.meta.url);
 const adminNamesMigration = new URL('../../supabase/migrations/20261201165800_unwrap_admin_hidden_names.sql', import.meta.url);
+const fullNamesMigration = new URL('../../supabase/migrations/20261203010526_unwrap_full_board_names.sql', import.meta.url);
 
 export async function createDatabase(directory, { timers = true } = {}) {
   const db = new PGlite(directory);
@@ -13,6 +14,12 @@ export async function createDatabase(directory, { timers = true } = {}) {
       create schema if not exists auth;
       create schema if not exists storage;
       create table if not exists auth.users (id uuid primary key);
+      alter table auth.users add column if not exists email text;
+      alter table auth.users add column if not exists email_confirmed_at timestamptz;
+      create table if not exists auth.identities (
+        id uuid primary key, user_id uuid references auth.users, provider text,
+        identity_data jsonb, updated_at timestamptz
+      );
       create table if not exists storage.buckets (id text primary key, name text, public boolean);
       create table if not exists storage.objects (bucket_id text, name text);
       alter table storage.objects enable row level security;
@@ -35,7 +42,13 @@ export async function createDatabase(directory, { timers = true } = {}) {
         ) as installed
       `)).rows;
       if (!installed) await db.exec(await readFile(timerMigration, 'utf8'));
-      await db.exec(await readFile(adminNamesMigration, 'utf8'));
+      const [{ installed: fullNamesInstalled }] = (await db.query(
+        "select to_regprocedure('unwrap_private.google_board_name(uuid)') is not null as installed"
+      )).rows;
+      if (!fullNamesInstalled) {
+        await db.exec(await readFile(adminNamesMigration, 'utf8'));
+        await db.exec(await readFile(fullNamesMigration, 'utf8'));
+      }
     }
     return db;
   } catch (error) {

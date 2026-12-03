@@ -28,6 +28,20 @@ test('the game protects release windows, progress, ranking, retries, and per-vie
   const peer = { id: randomUUID(), firstName: 'Lee', fullBoard: false };
   const pupils = { alice, bob, peer, outsider: { denied: true } };
   for (const { id } of [alice, bob, peer]) await db.query('insert into auth.users values ($1)', [id]);
+  for (const [user, email, fullName] of [
+    [alice, 'fixture-a@trinityprep.org', 'Avery Example'],
+    [bob, 'fixture-b@trinityprep.org', 'Sam Example'],
+  ]) {
+    await db.query('update auth.users set email = $2, email_confirmed_at = clock_timestamp() where id = $1', [user.id, email]);
+    for (const [provider, claimedEmail, name] of [
+      ['google', email, fullName],
+      ['email', email, 'Wrong Provider'],
+      ['google', 'other@trinityprep.org', 'Wrong Email'],
+    ]) {
+      await db.query('insert into auth.identities values ($1,$2,$3,$4,clock_timestamp())',
+        [randomUUID(), user.id, provider, { email: claimedEmail, name }]);
+    }
+  }
   const round = randomUUID();
   const next = randomUUID();
   const later = randomUUID();
@@ -69,6 +83,7 @@ test('the game protects release windows, progress, ranking, retries, and per-vie
   `);
   assert.deepEqual((await db.query('select name from storage.objects')).rows, [{ name: 'public' }]);
   await assert.rejects(db.query('select * from unwrap_private.puzzles'), /permission denied/);
+  await assert.rejects(db.query('select unwrap_private.google_board_name($1)', [alice.id]), /permission denied/);
   await assert.rejects(db.query("select api.unwrap_game($1, null, false, 'current')", [alice.id]), /permission denied/);
   await db.exec('reset role');
   await setScheduleTime(db, '2026-12-03T12:59:59Z');
@@ -127,7 +142,7 @@ test('the game protects release windows, progress, ranking, retries, and per-vie
     [['Sam', 2, 1, false], ['Avery (Hidden)', 2, 2, false]]);
   assert.ok(sorted[0].elapsedSeconds < sorted[1].elapsedSeconds);
   assert.equal((await state('alice')).play.elapsedSeconds, sorted[1].elapsedSeconds);
-  assert.equal((await state('bob')).board[1].name, 'Avery (Hidden)');
+  assert.deepEqual((await state('bob')).board.map(row => row.name), ['Sam Example', 'Avery Example (Hidden)']);
   assert.equal((await state('peer')).board[1].name, 'Anonymous');
   const spoofed = await state('peer', 'privacy', { round, hidden: false, fullBoard: true, p_full_board: true });
   assert.equal(spoofed.fullBoard, false);

@@ -204,9 +204,7 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
 
   return <div className="unwrap">
     <header className="unwrap-header">
-      <p>TPSTime holiday game</p>
       <h1>Unwrap</h1>
-      <p>Guess the Christmas object. Each wrong guess reveals a little more.</p>
       {demoControls}
     </header>
     {issue && <div className="unwrap-card unwrap-status" role="alert">
@@ -246,14 +244,13 @@ export function Game({ request, demoControls }: { request: RequestGame; demoCont
       </section>
       <section className="unwrap-card" aria-labelledby="unwrap-leaders">
         <h2 id="unwrap-leaders">Today’s leaderboard</h2>
-        <p className="unwrap-muted">{active.fullBoard ? 'Full board' : 'Top 10'} · Fewest guesses, then fastest time. Same score and time share a place.</p>
         {active.canShowName ? <label className="unwrap-privacy">
           <input type="checkbox" checked={active.hidden} disabled={pending} onChange={event => void mutate('privacy', { hidden: event.target.checked })} />
           <span>Hide my name on the student leaderboard</span>
         </label> : <p className="unwrap-muted">You’ll appear as Anonymous.</p>}
         <label className="unwrap-privacy">
           <input type="checkbox" checked={hideFlagged} onChange={event => setHideFlagged(event.target.checked)} />
-          <span>Remove possible cheaters<small>Flags one-guess solves in 3 seconds or less. Applies only to your view.</small></span>
+          <span>Remove possible cheaters</span>
         </label>
         {visibleBoard.length ? <ol className="unwrap-board">
           {visibleBoard.map(({ name, guesses, place, tied, elapsedSeconds, flagged }, i) =>
